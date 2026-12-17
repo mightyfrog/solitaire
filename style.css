@@ -1,0 +1,769 @@
+/* Classic Klondike Solitaire Stylesheet */
+
+:root {
+  --felt-green: #008000;
+  --ui-surface: #f4f5f7;
+  --ui-panel: #ffffff;
+  --ui-menu-bg: #ffffff;
+  --ui-accent: #1b7a3d;
+  --ui-accent-hover: #156331;
+  --ui-accent-soft: rgba(27, 122, 61, 0.12);
+  --ui-menu-hover-bg: #1b7a3d;
+  --ui-menu-hover-fg: #ffffff;
+  --ui-border: #d0d5dd;
+  --ui-border-subtle: #e4e7ec;
+  --ui-text: #1d2939;
+  --ui-muted: #667085;
+  --ui-disabled: #98a2b3;
+
+  /* Classic 71x96 card proportions */
+  --card-w: 71px;
+  --card-h: 96px;
+  --col-gap: 10px;
+  --board-pad-x: 9px;
+  --board-pad-top: 7px;
+  --row-gap: 10px;
+  --face-down-step: 4px;
+  --face-up-step: 15px;
+  --waste-fan-step: 15px;
+}
+
+@media (min-width: 780px) {
+  :root {
+    --card-w: 85px;
+    --card-h: 115px;
+    --col-gap: 12px;
+    --board-pad-x: 12px;
+    --board-pad-top: 10px;
+    --row-gap: 12px;
+    --face-down-step: 5px;
+    --face-up-step: 18px;
+    --waste-fan-step: 18px;
+  }
+}
+
+@media (max-width: 570px) {
+  :root {
+    --card-w: 58px;
+    --card-h: 78px;
+    --col-gap: 6px;
+    --board-pad-x: 6px;
+    --board-pad-top: 6px;
+    --row-gap: 8px;
+    --face-down-step: 3px;
+    --face-up-step: 13px;
+    --waste-fan-step: 13px;
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 12px;
+  color: var(--ui-text);
+  background: var(--felt-green);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 360px;
+  overflow: hidden;
+}
+
+/* ==================== Menu Bar ==================== */
+.menu-bar {
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 4px;
+  background: var(--ui-menu-bg);
+  border-bottom: 1px solid var(--ui-border-subtle);
+  position: relative;
+  z-index: 500;
+  flex-shrink: 0;
+}
+
+.menu-item-wrapper {
+  position: relative;
+}
+
+.menu-trigger {
+  appearance: none;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ui-text);
+  cursor: default;
+  line-height: 16px;
+}
+
+.menu-trigger:hover,
+.menu-trigger[aria-expanded="true"] {
+  background: var(--ui-menu-hover-bg);
+  color: var(--ui-menu-hover-fg);
+}
+
+.menu-trigger:focus-visible {
+  outline: 2px solid var(--ui-accent);
+  outline-offset: -2px;
+}
+
+.menu-dropdown {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  min-width: 168px;
+  padding: 4px;
+  background: #ffffff;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.18);
+  z-index: 600;
+}
+
+.menu-dropdown[hidden] {
+  display: none;
+}
+
+.menu-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 5px 12px;
+  background: transparent;
+  border: 0;
+  border-radius: 4px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--ui-text);
+  text-align: left;
+  cursor: default;
+  gap: 18px;
+}
+
+.menu-option:hover:not(:disabled),
+.menu-option:focus-visible:not(:disabled) {
+  background: var(--ui-menu-hover-bg);
+  color: var(--ui-menu-hover-fg);
+  outline: none;
+}
+
+.menu-option:disabled {
+  color: var(--ui-disabled);
+}
+
+.menu-shortcut {
+  font-size: 11px;
+  opacity: 0.75;
+}
+
+.menu-separator {
+  height: 1px;
+  margin: 4px 2px;
+  background: var(--ui-border-subtle);
+}
+
+.menu-winrate {
+  margin-left: auto;
+  padding-right: 8px;
+  font-size: 11px;
+  color: #333333;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.menu-winrate[hidden] {
+  display: none;
+}
+
+/* ==================== Green Felt Table ==================== */
+.table-area {
+  position: relative;
+  flex: 1;
+  background: var(--felt-green);
+  overflow: auto;
+  touch-action: none;
+}
+
+.board {
+  width: fit-content;
+  margin: 0 auto;
+  padding: var(--board-pad-top) var(--board-pad-x) 10px;
+  min-width: calc(var(--card-w) * 7 + var(--col-gap) * 6 + var(--board-pad-x) * 2);
+}
+
+.top-row {
+  display: grid;
+  grid-template-columns: repeat(7, var(--card-w));
+  column-gap: var(--col-gap);
+  margin-bottom: var(--row-gap);
+}
+
+.stock-waste-group {
+  display: contents;
+}
+
+.spacer-slot {
+  width: var(--card-w);
+  height: var(--card-h);
+}
+
+.foundations-group {
+  display: contents;
+}
+
+.tableau-row {
+  display: grid;
+  grid-template-columns: repeat(7, var(--card-w));
+  column-gap: var(--col-gap);
+  align-items: start;
+}
+
+.pile {
+  position: relative;
+  width: var(--card-w);
+  height: var(--card-h);
+}
+
+/* Empty Foundation Slot: classic green/black checkerboard dithered rounded rect */
+.foundation-pile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid #000000;
+  border-radius: 4px;
+  background-color: #008000;
+  background-image:
+    linear-gradient(45deg, #000000 25%, transparent 25%),
+    linear-gradient(-45deg, #000000 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #000000 75%),
+    linear-gradient(-45deg, transparent 75%, #000000 75%);
+  background-size: 4px 4px;
+  background-position: 0 0, 0 2px, 2px -2px, -2px 0;
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+/* Subtle dark outline for empty tableau column */
+.tableau-pile::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(0, 64, 0, 0.55);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Stock Empty Marker (Green O or Red X) */
+.stock-marker {
+  position: absolute;
+  inset: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  cursor: pointer;
+}
+
+.stock-marker.exhausted {
+  cursor: default;
+}
+
+/* ==================== Card Elements ==================== */
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: 4px;
+  display: block;
+  touch-action: none;
+}
+
+.card.playable {
+  cursor: pointer;
+}
+
+.card.flippable {
+  cursor: pointer;
+}
+
+.card.dragging-source-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.card.peek-front {
+  z-index: 90 !important;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+
+/* Stacked deck depth effect on stock pile */
+.stock-depth-layer {
+  position: absolute;
+  width: var(--card-w);
+  height: var(--card-h);
+  border-radius: 4px;
+  pointer-events: none;
+}
+
+/* Drag Layer */
+.drag-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 900;
+}
+
+.drag-stack {
+  position: fixed;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Classic Outline Dragging (XOR-style dotted rectangle) */
+.outline-drag-box {
+  position: fixed;
+  pointer-events: none;
+  z-index: 910;
+  border: 2px dashed #ffffff;
+  border-radius: 4px;
+  mix-blend-mode: difference;
+  box-shadow: inset 0 0 0 1px #000000;
+}
+
+.outline-drag-box[hidden] {
+  display: none;
+}
+
+/* Victory Cascade Canvas */
+.victory-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 450;
+  cursor: pointer;
+}
+
+.victory-canvas[hidden] {
+  display: none;
+}
+
+/* ==================== Status Bar ==================== */
+.status-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 24px;
+  padding: 0 12px 0 8px;
+  background: var(--ui-surface);
+  border-top: 1px solid var(--ui-border);
+  font-size: 11.5px;
+  color: var(--ui-text);
+  flex-shrink: 0;
+  z-index: 480;
+}
+
+.status-bar[hidden] {
+  display: none;
+}
+
+.status-message {
+  color: #333333;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.status-metrics {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  white-space: nowrap;
+}
+
+.status-winrate,
+.status-score,
+.status-time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.status-score,
+.status-time {
+  min-width: 68px;
+}
+
+.status-winrate[hidden],
+.status-score[hidden],
+.status-time[hidden] {
+  display: none;
+}
+
+/* ==================== Native Modal Dialogs (Clean Neutral Style) ==================== */
+/* Modern Web Guidance: prevent page scroll under modal dialog */
+dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.app-dialog {
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-surface);
+  color: var(--ui-text);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+  min-width: 340px;
+  max-width: min(94vw, 540px);
+  overflow: hidden;
+}
+
+.app-dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px 10px 16px;
+  background: var(--ui-panel);
+  border-bottom: 1px solid var(--ui-border-subtle);
+  color: var(--ui-text);
+}
+
+.dialog-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.dialog-close-btn {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  color: var(--ui-muted);
+  font-size: 18px;
+  font-weight: 400;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.dialog-close-btn:hover {
+  background: #eaecf0;
+  color: var(--ui-text);
+}
+
+.dialog-close-btn:active {
+  background: #d0d5dd;
+}
+
+.dialog-body {
+  padding: 14px 16px 14px;
+}
+
+.options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dialog-fieldset {
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+  background: var(--ui-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.dialog-fieldset legend {
+  padding: 0 5px;
+  color: var(--ui-muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.dialog-radio,
+.dialog-checkbox {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12.5px;
+  color: var(--ui-text);
+  cursor: pointer;
+}
+
+.dialog-radio input,
+.dialog-checkbox input {
+  margin: 0;
+  accent-color: var(--ui-accent);
+}
+
+.dialog-checkbox.disabled {
+  color: var(--ui-disabled);
+  cursor: default;
+}
+
+.options-checkboxes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+  background: var(--ui-panel);
+}
+
+.options-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.dialog-btn {
+  min-width: 78px;
+  height: 30px;
+  padding: 0 14px;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ui-text);
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.dialog-btn:hover {
+  background: #f9fafb;
+  border-color: #98a2b3;
+}
+
+.dialog-btn:active {
+  background: #eaecf0;
+}
+
+.dialog-btn-primary {
+  color: #ffffff;
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+}
+
+.dialog-btn-primary:hover {
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+}
+
+.dialog-btn-primary:active {
+  background: #104e26;
+}
+
+.winrate-option-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dialog-btn-small {
+  min-width: 48px;
+  height: 22px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+/* ==================== Deck Selector Dialog ==================== */
+.app-dialog-deck {
+  max-width: min(95vw, 536px);
+}
+
+.deck-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 71px);
+  gap: 8px;
+  justify-content: center;
+  padding: 8px 4px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+}
+
+@media (max-width: 520px) {
+  .deck-grid {
+    grid-template-columns: repeat(4, 71px);
+  }
+}
+
+.deck-choice {
+  padding: 4px;
+  border: 2px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.deck-choice:hover {
+  border-color: #98a2b3;
+  background: #f2f4f7;
+}
+
+.deck-choice[aria-checked="true"] {
+  border-color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+
+.deck-choice[aria-checked="true"] .deck-choice-name {
+  color: var(--ui-accent-hover);
+  font-weight: 600;
+}
+
+.deck-choice img {
+  width: 61px;
+  height: 82px;
+  border-radius: 4px;
+  display: block;
+}
+
+.deck-choice-name {
+  font-size: 10.5px;
+  color: var(--ui-text);
+  white-space: nowrap;
+}
+
+/* ==================== Help & About & Win Dialogs ==================== */
+.app-dialog-help {
+  max-width: min(94vw, 500px);
+}
+
+.help-content {
+  max-height: 58vh;
+  overflow-y: auto;
+  padding: 12px 14px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.help-content h2 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: var(--ui-accent-hover);
+}
+
+.help-content h2:not(:first-child) {
+  margin-top: 12px;
+}
+
+.help-content p {
+  margin: 0 0 6px;
+}
+
+.help-content ul {
+  margin: 0;
+  padding-left: 18px;
+}
+
+.help-content li {
+  margin-bottom: 5px;
+}
+
+.help-content code {
+  background: #f2f4f7;
+  padding: 1px 4px;
+  border-radius: 4px;
+  font-family: Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.about-layout {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 12px;
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+}
+
+.about-icon img {
+  width: 56px;
+  height: 76px;
+  border-radius: 4px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16);
+}
+
+.about-heading {
+  margin: 0 0 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--ui-text);
+}
+
+.about-text p {
+  margin: 0 0 6px;
+  line-height: 1.5;
+  font-size: 12px;
+  color: #475467;
+}
+
+.win-summary {
+  background: var(--ui-panel);
+  border: 1px solid var(--ui-border-subtle);
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+
+.win-prompt {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}

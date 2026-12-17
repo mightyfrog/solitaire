@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solitaire</title>
+  <link rel="icon" href="solitaire.ico" type="image/x-icon">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell" id="app-shell">
+    <!-- Classic Windows Menu Bar -->
+    <header class="menu-bar" role="menubar" aria-label="Solitaire menu">
+      <div class="menu-item-wrapper">
+        <button
+          type="button"
+          class="menu-trigger"
+          id="menu-game-btn"
+          aria-label="Game"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="menu-game"
+        ><u>G</u>ame</button>
+        <div class="menu-dropdown" id="menu-game" role="menu" hidden>
+          <button type="button" class="menu-option" role="menuitem" data-action="deal" aria-label="Deal">
+            <span class="menu-label" aria-hidden="true"><u>D</u>eal</span>
+            <span class="menu-shortcut" aria-hidden="true">F2</span>
+          </button>
+          <div class="menu-separator" role="separator"></div>
+          <button type="button" class="menu-option" role="menuitem" data-action="undo" id="menu-undo-btn" aria-label="Undo" disabled>
+            <span class="menu-label" aria-hidden="true"><u>U</u>ndo</span>
+            <span class="menu-shortcut" aria-hidden="true">Ctrl+Z</span>
+          </button>
+          <button type="button" class="menu-option" role="menuitem" data-action="deck" aria-label="Deck">
+            <span class="menu-label" aria-hidden="true">De<u>c</u>k...</span>
+            <span class="menu-shortcut" aria-hidden="true"></span>
+          </button>
+          <button type="button" class="menu-option" role="menuitem" data-action="options" aria-label="Options">
+            <span class="menu-label" aria-hidden="true"><u>O</u>ptions...</span>
+            <span class="menu-shortcut" aria-hidden="true"></span>
+          </button>
+          <div class="menu-separator" role="separator"></div>
+          <button type="button" class="menu-option" role="menuitem" data-action="exit" aria-label="Exit">
+            <span class="menu-label" aria-hidden="true">E<u>x</u>it</span>
+            <span class="menu-shortcut" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-item-wrapper">
+        <button
+          type="button"
+          class="menu-trigger"
+          id="menu-help-btn"
+          aria-label="Help"
+          aria-haspopup="true"
+          aria-expanded="false"
+          aria-controls="menu-help"
+        ><u>H</u>elp</button>
+        <div class="menu-dropdown" id="menu-help" role="menu" hidden>
+          <button type="button" class="menu-option" role="menuitem" data-action="help" aria-label="Contents">
+            <span class="menu-label" aria-hidden="true"><u>C</u>ontents</span>
+            <span class="menu-shortcut" aria-hidden="true">F1</span>
+          </button>
+          <div class="menu-separator" role="separator"></div>
+          <button type="button" class="menu-option" role="menuitem" data-action="about" aria-label="About Solitaire">
+            <span class="menu-label" aria-hidden="true"><u>A</u>bout Solitaire</span>
+            <span class="menu-shortcut" aria-hidden="true"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="menu-winrate" id="menu-winrate" hidden aria-live="polite"></div>
+    </header>
+
+    <!-- Green Felt Table -->
+    <main class="table-area" id="table-area" aria-label="Solitaire playfield">
+      <div class="board" id="board">
+        <div class="top-row">
+          <div class="stock-waste-group">
+            <div class="pile stock-pile" id="stock-pile" data-pile="stock" aria-label="Stock pile"></div>
+            <div class="pile waste-pile" id="waste-pile" data-pile="waste" aria-label="Waste pile"></div>
+          </div>
+          <div class="spacer-slot" aria-hidden="true"></div>
+          <div class="foundations-group">
+            <div class="pile foundation-pile" id="foundation-0" data-pile="foundation" data-index="0" aria-label="Foundation 1"></div>
+            <div class="pile foundation-pile" id="foundation-1" data-pile="foundation" data-index="1" aria-label="Foundation 2"></div>
+            <div class="pile foundation-pile" id="foundation-2" data-pile="foundation" data-index="2" aria-label="Foundation 3"></div>
+            <div class="pile foundation-pile" id="foundation-3" data-pile="foundation" data-index="3" aria-label="Foundation 4"></div>
+          </div>
+        </div>
+
+        <div class="tableau-row">
+          <div class="pile tableau-pile" id="tableau-0" data-pile="tableau" data-index="0" aria-label="Tableau column 1"></div>
+          <div class="pile tableau-pile" id="tableau-1" data-pile="tableau" data-index="1" aria-label="Tableau column 2"></div>
+          <div class="pile tableau-pile" id="tableau-2" data-pile="tableau" data-index="2" aria-label="Tableau column 3"></div>
+          <div class="pile tableau-pile" id="tableau-3" data-pile="tableau" data-index="3" aria-label="Tableau column 4"></div>
+          <div class="pile tableau-pile" id="tableau-4" data-pile="tableau" data-index="4" aria-label="Tableau column 5"></div>
+          <div class="pile tableau-pile" id="tableau-5" data-pile="tableau" data-index="5" aria-label="Tableau column 6"></div>
+          <div class="pile tableau-pile" id="tableau-6" data-pile="tableau" data-index="6" aria-label="Tableau column 7"></div>
+        </div>
+      </div>
+
+      <!-- Drag Layer -->
+      <div class="drag-layer" id="drag-layer" aria-hidden="true"></div>
+      <div class="outline-drag-box" id="outline-drag-box" hidden aria-hidden="true"></div>
+
+      <!-- Victory Cascade Canvas -->
+      <canvas class="victory-canvas" id="victory-canvas" hidden></canvas>
+    </main>
+
+    <!-- Classic Windows Status Bar -->
+    <footer class="status-bar" id="status-bar" aria-live="polite">
+      <div class="status-message" id="status-message"></div>
+      <div class="status-metrics">
+        <span class="status-winrate" id="status-winrate">Win rate: 0.0% (0/0)</span>
+        <span class="status-score" id="status-score">Score: 0</span>
+        <span class="status-time" id="status-time">Time: 0</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Options Modal Dialog -->
+  <dialog class="app-dialog" id="options-dialog" aria-labelledby="options-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="options-dialog-title">Options</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="options-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body" id="options-form">
+      <div class="options-grid">
+        <fieldset class="dialog-fieldset">
+          <legend>Draw</legend>
+          <label class="dialog-radio">
+            <input type="radio" name="drawMode" value="1" autofocus>
+            <span>Draw <u>o</u>ne</span>
+          </label>
+          <label class="dialog-radio">
+            <input type="radio" name="drawMode" value="3">
+            <span>Draw <u>t</u>hree</span>
+          </label>
+        </fieldset>
+
+        <fieldset class="dialog-fieldset">
+          <legend>Scoring</legend>
+          <label class="dialog-radio">
+            <input type="radio" name="scoringMode" value="standard">
+            <span><u>S</u>tandard</span>
+          </label>
+          <label class="dialog-radio">
+            <input type="radio" name="scoringMode" value="vegas">
+            <span><u>V</u>egas</span>
+          </label>
+          <label class="dialog-radio">
+            <input type="radio" name="scoringMode" value="none">
+            <span><u>N</u>one</span>
+          </label>
+        </fieldset>
+      </div>
+
+      <div class="options-checkboxes">
+        <div class="options-col">
+          <label class="dialog-checkbox">
+            <input type="checkbox" name="timedGame" id="opt-timed-game">
+            <span>T<u>i</u>med game</span>
+          </label>
+          <label class="dialog-checkbox">
+            <input type="checkbox" name="showStatusBar" id="opt-status-bar">
+            <span>St<u>a</u>tus bar</span>
+          </label>
+          <label class="dialog-checkbox">
+            <input type="checkbox" name="outlineDragging" id="opt-outline-dragging">
+            <span>Outline d<u>r</u>agging</span>
+          </label>
+        </div>
+        <div class="options-col">
+          <label class="dialog-checkbox" id="opt-keep-score-label">
+            <input type="checkbox" name="keepScore" id="opt-keep-score">
+            <span><u>K</u>eep score</span>
+          </label>
+          <label class="dialog-checkbox">
+            <input type="checkbox" name="saveGameOnExit" id="opt-save-game">
+            <span>Sa<u>v</u>e game on exit</span>
+          </label>
+          <div class="winrate-option-row">
+            <label class="dialog-checkbox">
+              <input type="checkbox" name="showWinRate" id="opt-show-win-rate">
+              <span>Show <u>w</u>in rate</span>
+            </label>
+            <button type="button" class="dialog-btn dialog-btn-small" id="opt-reset-stats">Reset</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="submit" value="ok" class="dialog-btn dialog-btn-primary">OK</button>
+        <button type="submit" value="cancel" class="dialog-btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Select Card Back Modal Dialog -->
+  <dialog class="app-dialog app-dialog-deck" id="deck-dialog" aria-labelledby="deck-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="deck-dialog-title">Select Card Back</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="deck-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body" id="deck-form">
+      <div class="deck-grid" id="deck-grid" role="radiogroup" aria-label="Card backs"></div>
+      <div class="dialog-actions">
+        <button type="submit" value="ok" class="dialog-btn dialog-btn-primary" autofocus>OK</button>
+        <button type="submit" value="cancel" class="dialog-btn">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Help Contents Modal Dialog -->
+  <dialog class="app-dialog app-dialog-help" id="help-dialog" aria-labelledby="help-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="help-dialog-title">Solitaire Help</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="help-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body">
+      <div class="help-content">
+        <h2>Objective (Klondike)</h2>
+        <p>Build all four foundation piles up by suit from Ace to King.</p>
+
+        <h2>Playing the Game</h2>
+        <ul>
+          <li><strong>Tableau:</strong> Build columns down in alternating colors (red on black, black on red). Only a King (or stack starting with a King) can fill an empty column.</li>
+          <li><strong>Face-down cards:</strong> Click an exposed face-down card at the top of a column to turn it over.</li>
+          <li><strong>Stock &amp; Waste:</strong> Click the deck to deal 1 or 3 cards. Click the green circle when empty to recycle (in Vegas mode, passes are limited to 1 in Draw One or 3 in Draw Three).</li>
+          <li><strong>Shortcuts:</strong> Double-click a playable card to send it to its foundation. Right-click the table to send eligible cards to foundations. Press <code>F2</code> to deal, <code>Ctrl+Z</code> to undo.</li>
+        </ul>
+
+        <h2>Scoring</h2>
+        <ul>
+          <li><strong>Standard:</strong> Waste → Tableau (+5), Waste/Tableau → Foundation (+10), Flip tableau card (+5), Foundation → Tableau (-15), Recycle (-100 after 1st pass in Draw One; -20 after 3rd pass in Draw Three). Timed game deducts 2 points every 10 seconds and awards a bonus of <code>700,000 / seconds</code> if solved in 30+ seconds.</li>
+          <li><strong>Vegas:</strong> Start at -$52 per deal, earn +$5 for each card placed on a foundation (-$5 if moved back). Check <em>Keep score</em> to carry your cumulative winnings across deals.</li>
+        </ul>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="ok" class="dialog-btn dialog-btn-primary" autofocus>OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- About Solitaire Modal Dialog -->
+  <dialog class="app-dialog app-dialog-about" id="about-dialog" aria-labelledby="about-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="about-dialog-title">About Solitaire</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="about-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body">
+      <div class="about-layout">
+        <div class="about-icon" id="about-icon" aria-hidden="true"></div>
+        <div class="about-text">
+          <p class="about-heading">Solitaire</p>
+          <p>Classic Klondike Solitaire with Standard &amp; Vegas scoring, Draw One / Draw Three, Outline Dragging, 12 selectable card backs, win-rate tracking, and session persistence.</p>
+        </div>
+      </div>
+      <div class="dialog-actions">
+        <button type="submit" value="ok" class="dialog-btn dialog-btn-primary" autofocus>OK</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Deal Again / Victory Modal Dialog -->
+  <dialog class="app-dialog app-dialog-win" id="win-dialog" aria-labelledby="win-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="win-dialog-title">Solitaire</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="win-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body">
+      <div class="win-summary" id="win-summary"></div>
+      <p class="win-prompt">Deal again?</p>
+      <div class="dialog-actions">
+        <button type="submit" value="yes" class="dialog-btn dialog-btn-primary" autofocus><u>Y</u>es</button>
+        <button type="submit" value="no" class="dialog-btn"><u>N</u>o</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- No More Moves (Deadlock) Modal Dialog -->
+  <dialog class="app-dialog app-dialog-win" id="deadlock-dialog" aria-labelledby="deadlock-dialog-title">
+    <div class="dialog-header">
+      <h1 class="dialog-title" id="deadlock-dialog-title">No More Moves</h1>
+      <button type="button" class="dialog-close-btn" data-close-dialog="deadlock-dialog" aria-label="Close">×</button>
+    </div>
+    <form method="dialog" class="dialog-body">
+      <div class="win-summary" id="deadlock-summary"></div>
+      <p class="win-prompt">What would you like to do?</p>
+      <div class="dialog-actions">
+        <button type="submit" value="deal" class="dialog-btn dialog-btn-primary" autofocus>Deal New Game</button>
+        <button type="submit" value="undo" class="dialog-btn" id="deadlock-undo-btn">Undo</button>
+        <button type="submit" value="close" class="dialog-btn">Close</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="cards-art.js"></script>
+  <script src="solitaire.js"></script>
+</body>
+</html>

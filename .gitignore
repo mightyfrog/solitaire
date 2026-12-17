@@ -1,0 +1,8 @@
+# Built executable and third-party WebView2 runtime DLLs (auto-fetched by build-app.ps1)
+Solitaire.exe
+Microsoft.Web.WebView2.Core.dll
+Microsoft.Web.WebView2.WinForms.dll
+WebView2Loader.dll
+*.nupkg
+*.tmp
+*.zip
