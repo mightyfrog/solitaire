@@ -4,6 +4,8 @@
 
 クラシックなクロンダイク・ソリティア（Klondike Solitaire）の Web アプリ兼 Windows デスクトップラッパーです。
 
+![Classic Klondike Solitaire スクリーンショット](screenshot.png)
+
 ## 遊び方
 
 ### ブラウザで遊ぶ（GitHub Pages / ローカル）

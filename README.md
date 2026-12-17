@@ -4,6 +4,8 @@
 
 A lightweight, classic Klondike Solitaire game built with vanilla HTML, CSS, and JavaScript, paired with an optional native Windows desktop wrapper (Edge WebView2).
 
+![Classic Klondike Solitaire screenshot](screenshot.png)
+
 ## Getting Started
 
 ### Play in a Browser (GitHub Pages / Local)
