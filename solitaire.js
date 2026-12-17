@@ -36,6 +36,7 @@
     timerStarted: false,
     timerPaused: false,
     outcome: null,          // null (in progress / abandoned) | 'won' | 'lost'
+    preLossStreak: 0,
     deadlockDrawsRequired: null,
     deadlockDrawsDone: 0,
     won: false,
@@ -168,12 +169,16 @@
     }
   }
 
-  /* ==================== Win Rate Statistics Persistence ==================== */
+  /* ==================== Win Rate & Streak Statistics Persistence ==================== */
   function normalizeStats(parsed) {
-    if (!parsed || typeof parsed !== 'object') return { gamesPlayed: 0, gamesWon: 0 };
+    if (!parsed || typeof parsed !== 'object') {
+      return { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, bestStreak: 0 };
+    }
     const gamesPlayed = Math.max(0, Math.floor(Number(parsed.gamesPlayed) || 0));
     const gamesWon = Math.min(gamesPlayed, Math.max(0, Math.floor(Number(parsed.gamesWon) || 0)));
-    return { gamesPlayed, gamesWon };
+    const currentStreak = Math.min(gamesWon, Math.max(0, Math.floor(Number(parsed.currentStreak) || 0)));
+    const bestStreak = Math.min(gamesWon, Math.max(currentStreak, Math.floor(Number(parsed.bestStreak) || 0)));
+    return { gamesPlayed, gamesWon, currentStreak, bestStreak };
   }
 
   function loadStats() {
@@ -194,10 +199,10 @@
 
     try {
       const raw = localStorage.getItem(STATS_KEY);
-      if (!raw) return { gamesPlayed: 0, gamesWon: 0 };
+      if (!raw) return { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, bestStreak: 0 };
       return normalizeStats(JSON.parse(raw));
     } catch {
-      return { gamesPlayed: 0, gamesWon: 0 };
+      return { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, bestStreak: 0 };
     }
   }
 
@@ -213,8 +218,9 @@
   }
 
   function resetStats() {
-    stats = { gamesPlayed: 0, gamesWon: 0 };
+    stats = { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, bestStreak: 0 };
     state.outcome = null;
+    state.preLossStreak = 0;
     saveStats();
     updateStatusBar();
   }
@@ -222,13 +228,19 @@
   function recordWin() {
     if (state.outcome === 'won') return;
     if (state.outcome === 'lost') {
-      // Already counted in gamesPlayed when deadlocked (shouldn't happen normally, but guard cleanly)
+      // Already counted in gamesPlayed when deadlocked; restore streak before incrementing
       stats.gamesWon += 1;
+      stats.currentStreak = state.preLossStreak + 1;
     } else {
       stats.gamesPlayed += 1;
       stats.gamesWon += 1;
+      stats.currentStreak += 1;
+    }
+    if (stats.currentStreak > stats.bestStreak) {
+      stats.bestStreak = stats.currentStreak;
     }
     state.outcome = 'won';
+    state.preLossStreak = 0;
     saveStats();
     updateStatusBar();
   }
@@ -243,7 +255,8 @@
       lines.push(`Time: ${state.elapsedSeconds} seconds`);
     }
     if (options.showWinRate) {
-      lines.push(formatWinRate());
+      lines.push(formatWinRateOnly());
+      lines.push(formatStreakOnly());
     }
     deadlockSummaryEl.innerHTML = lines.join('<br>');
     deadlockUndoBtn.hidden = state.undoStack.length === 0;
@@ -253,7 +266,9 @@
   function recordDeadlockLoss() {
     if (state.outcome !== null) return;
     state.outcome = 'lost';
+    state.preLossStreak = stats.currentStreak;
     stats.gamesPlayed += 1;
+    stats.currentStreak = 0;
     saveStats();
     statusMessageEl.textContent = 'No more moves.';
     updateStatusBar();
@@ -264,6 +279,8 @@
     if (state.outcome === 'lost') {
       state.outcome = null;
       stats.gamesPlayed = Math.max(stats.gamesWon, stats.gamesPlayed - 1);
+      stats.currentStreak = Math.min(stats.gamesWon, Math.max(0, state.preLossStreak));
+      state.preLossStreak = 0;
       saveStats();
       if (statusMessageEl.textContent === 'No more moves.') {
         statusMessageEl.textContent = '';
@@ -272,11 +289,19 @@
     }
   }
 
-  function formatWinRate() {
+  function formatWinRateOnly() {
     const pct = stats.gamesPlayed > 0
       ? ((stats.gamesWon / stats.gamesPlayed) * 100).toFixed(1)
       : '0.0';
     return `Win rate: ${pct}% (${stats.gamesWon}/${stats.gamesPlayed})`;
+  }
+
+  function formatStreakOnly() {
+    return `Streak: ${stats.currentStreak} (Best: ${stats.bestStreak})`;
+  }
+
+  function formatWinRate() {
+    return `${formatWinRateOnly()} | ${formatStreakOnly()}`;
   }
 
   /* ==================== Mid-Game Session Persistence ==================== */
@@ -332,6 +357,7 @@
       elapsedSeconds: state.elapsedSeconds,
       timerStarted: state.timerStarted,
       outcome: state.outcome,
+      preLossStreak: state.preLossStreak,
       deadlockDrawsRequired: state.deadlockDrawsRequired,
       deadlockDrawsDone: state.deadlockDrawsDone,
       won: state.won,
@@ -395,6 +421,7 @@
     state.timerStarted = Boolean(saved.timerStarted);
     state.timerPaused = false;
     state.outcome = saved.outcome === 'lost' ? 'lost' : null;
+    state.preLossStreak = Math.max(0, Math.floor(Number(saved.preLossStreak) || 0));
     state.deadlockDrawsRequired = typeof saved.deadlockDrawsRequired === 'number' ? saved.deadlockDrawsRequired : null;
     state.deadlockDrawsDone = Math.max(0, Number(saved.deadlockDrawsDone) || 0);
     state.won = false;
@@ -602,6 +629,7 @@
     state.timerStarted = false;
     state.timerPaused = false;
     state.outcome = null;
+    state.preLossStreak = 0;
     state.deadlockDrawsRequired = null;
     state.deadlockDrawsDone = 0;
     state.won = false;
@@ -1636,6 +1664,10 @@
     }
     if (options.timedGame) {
       lines.push(`Time: ${state.elapsedSeconds} seconds`);
+    }
+    if (options.showWinRate) {
+      lines.push(formatWinRateOnly());
+      lines.push(formatStreakOnly());
     }
     winSummaryEl.innerHTML = lines.join('<br>');
     openModal(winDialog);
