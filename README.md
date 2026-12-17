@@ -41,3 +41,13 @@ On the first build, the script automatically downloads the Microsoft Edge WebVie
   - All 52 card faces are rendered as crisp vector SVGs for sharp typography and suit pips at any DPI or window size.
   - Bounded BFS deadlock detection (accounting for multi-step tableau splits and foundation pullbacks) with a **No More Moves** notification dialog after checking one full pass of the remaining stock.
   - Classic bouncing card cascade animation on victory.
+
+## Win Rate & Loss (Deadlock) Detection
+
+- **Abandoned games are not counted**: Starting a new deal (`F2`), triggering a redeal via Options, or closing the window mid-game does not affect your win rate.
+- **Win**: Moving all 52 cards to the 4 foundations records `+1` win and `+1` game played.
+- **Loss (Automatic Deadlock Detection)**:
+  - After each move, a fast-path check and a bounded Breadth-First Search (**BFS**, up to 300 deduplicated board states) explore all legal sequences of tableau moves (including splitting face-up runs), **foundation-to-tableau pullbacks** (including multi-card pullbacks), and tableau-to-foundation moves, while simulating the reachable stock/waste cycle under the active `Draw one` / `Draw three` and Vegas pass rules.
+  - A deadlock is declared only if the entire reachable state graph is exhausted without finding any state that exposes a face-down tableau card, increases total foundation cards, or unlocks a playable stock/waste card. If the search exceeds 300 states, it conservatively assumes moves remain to prevent false positives.
+  - **Deferred confirmation**: Even when deadlocked, the **No More Moves** dialog and loss count are held back until you finish cycling through the remaining stock one full pass and reach an empty stock pile (or immediately if no stock/recycle remains).
+  - **Undo rollback**: Using **Undo** (`Ctrl+Z`) after a deadlock automatically reverts the recorded loss.
