@@ -228,6 +228,8 @@ namespace SolitaireDesktop
         private readonly string statsFilePath;
         private readonly string windowFilePath;
         private readonly JavaScriptSerializer serializer = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 };
+        private bool currentGameInProgress = false;
+        private bool currentSaveGameOnExit = true;
 
         public SolitaireForm()
         {
@@ -266,7 +268,11 @@ namespace SolitaireDesktop
             Controls.Add(webView);
 
             Load += async (sender, args) => await InitializeWebViewAsync();
-            FormClosing += (sender, args) => SaveWindowState();
+            FormClosing += (sender, args) =>
+            {
+                RecordAbandonedLossOnCloseIfNeeded();
+                SaveWindowState();
+            };
         }
 
         private void RestoreWindowState()
@@ -297,6 +303,43 @@ namespace SolitaireDesktop
             catch
             {
                 // Ignore corrupted window state
+            }
+        }
+
+        private void RecordAbandonedLossOnCloseIfNeeded()
+        {
+            if (!currentGameInProgress || currentSaveGameOnExit) return;
+            try
+            {
+                currentGameInProgress = false;
+                int gamesPlayed = 0;
+                int gamesWon = 0;
+                int bestStreak = 0;
+                string raw = LoadValidatedJsonFile(statsFilePath);
+                if (!string.IsNullOrEmpty(raw))
+                {
+                    var parsed = serializer.Deserialize<Dictionary<string, object>>(raw);
+                    if (parsed != null)
+                    {
+                        if (parsed.ContainsKey("gamesPlayed")) gamesPlayed = Math.Max(0, Convert.ToInt32(parsed["gamesPlayed"]));
+                        if (parsed.ContainsKey("gamesWon")) gamesWon = Math.Max(0, Convert.ToInt32(parsed["gamesWon"]));
+                        if (parsed.ContainsKey("bestStreak")) bestStreak = Math.Max(0, Convert.ToInt32(parsed["bestStreak"]));
+                    }
+                }
+                gamesPlayed += 1;
+                if (gamesWon > gamesPlayed) gamesWon = gamesPlayed;
+                var updated = new Dictionary<string, object>
+                {
+                    { "gamesPlayed", gamesPlayed },
+                    { "gamesWon", gamesWon },
+                    { "currentStreak", 0 },
+                    { "bestStreak", bestStreak }
+                };
+                SaveJsonObject(statsFilePath, updated);
+            }
+            catch
+            {
+                // Ignore persistence errors on shutdown
             }
         }
 
@@ -462,6 +505,11 @@ namespace SolitaireDesktop
                         else if (string.Equals(type, "saveSession", StringComparison.OrdinalIgnoreCase) && msg.ContainsKey("sessionJson"))
                         {
                             SaveSessionJson(Convert.ToString(msg["sessionJson"]));
+                        }
+                        else if (string.Equals(type, "gameProgress", StringComparison.OrdinalIgnoreCase))
+                        {
+                            if (msg.ContainsKey("inProgress")) currentGameInProgress = Convert.ToBoolean(msg["inProgress"]);
+                            if (msg.ContainsKey("saveGameOnExit")) currentSaveGameOnExit = Convert.ToBoolean(msg["saveGameOnExit"]);
                         }
                         else if (string.Equals(type, "exit", StringComparison.OrdinalIgnoreCase))
                         {

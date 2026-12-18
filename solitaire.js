@@ -35,7 +35,8 @@
     elapsedSeconds: 0,
     timerStarted: false,
     timerPaused: false,
-    outcome: null,          // null (in progress / abandoned) | 'won' | 'lost'
+    hasMoved: false,
+    outcome: null,          // null (in progress) | 'won' | 'lost'
     preLossStreak: 0,
     deadlockDrawsRequired: null,
     deadlockDrawsDone: 0,
@@ -217,11 +218,21 @@
     postWebViewMessage({ type: 'saveStats', stats: payload });
   }
 
+  function notifyNativeGameProgress() {
+    const inProgress = Boolean(state.hasMoved && state.outcome === null && !state.won);
+    postWebViewMessage({
+      type: 'gameProgress',
+      inProgress,
+      saveGameOnExit: Boolean(options.saveGameOnExit)
+    });
+  }
+
   function resetStats() {
     stats = { gamesPlayed: 0, gamesWon: 0, currentStreak: 0, bestStreak: 0 };
     state.outcome = null;
     state.preLossStreak = 0;
     saveStats();
+    notifyNativeGameProgress();
     updateStatusBar();
   }
 
@@ -242,6 +253,18 @@
     state.outcome = 'won';
     state.preLossStreak = 0;
     saveStats();
+    notifyNativeGameProgress();
+    updateStatusBar();
+  }
+
+  function recordAbandonedLossIfNeeded() {
+    if (!state.hasMoved || state.outcome !== null || state.won) return;
+    state.outcome = 'lost';
+    state.preLossStreak = stats.currentStreak;
+    stats.gamesPlayed += 1;
+    stats.currentStreak = 0;
+    saveStats();
+    notifyNativeGameProgress();
     updateStatusBar();
   }
 
@@ -270,6 +293,7 @@
     stats.gamesPlayed += 1;
     stats.currentStreak = 0;
     saveStats();
+    notifyNativeGameProgress();
     statusMessageEl.textContent = 'No more moves.';
     updateStatusBar();
     showDeadlockDialog();
@@ -282,6 +306,7 @@
       stats.currentStreak = Math.min(stats.gamesWon, Math.max(0, state.preLossStreak));
       state.preLossStreak = 0;
       saveStats();
+      notifyNativeGameProgress();
       if (statusMessageEl.textContent === 'No more moves.') {
         statusMessageEl.textContent = '';
       }
@@ -356,6 +381,7 @@
       recycleCount: state.recycleCount,
       elapsedSeconds: state.elapsedSeconds,
       timerStarted: state.timerStarted,
+      hasMoved: state.hasMoved,
       outcome: state.outcome,
       preLossStreak: state.preLossStreak,
       deadlockDrawsRequired: state.deadlockDrawsRequired,
@@ -420,6 +446,7 @@
     state.elapsedSeconds = Math.max(0, Math.floor(Number(saved.elapsedSeconds) || 0));
     state.timerStarted = Boolean(saved.timerStarted);
     state.timerPaused = false;
+    state.hasMoved = Boolean(saved.hasMoved || saved.timerStarted);
     state.outcome = saved.outcome === 'lost' ? 'lost' : null;
     state.preLossStreak = Math.max(0, Math.floor(Number(saved.preLossStreak) || 0));
     state.deadlockDrawsRequired = typeof saved.deadlockDrawsRequired === 'number' ? saved.deadlockDrawsRequired : null;
@@ -429,6 +456,7 @@
 
     statusMessageEl.textContent = state.outcome === 'lost' ? 'No more moves.' : '';
     updateUndoButton();
+    notifyNativeGameProgress();
     renderAll();
     return true;
   }
@@ -503,8 +531,14 @@
 
   /* ==================== Scoring & Timer ==================== */
   function startTimerIfNeeded() {
-    if (!state.won && !state.timerStarted) {
-      state.timerStarted = true;
+    if (!state.won) {
+      if (!state.hasMoved) {
+        state.hasMoved = true;
+        notifyNativeGameProgress();
+      }
+      if (!state.timerStarted) {
+        state.timerStarted = true;
+      }
     }
   }
 
@@ -586,7 +620,10 @@
   }
 
   /* ==================== New Deal ==================== */
-  function dealNewGame(resetVegasCumulative = false) {
+  function dealNewGame(resetVegasCumulative = false, countPreviousAsAbandoned = false) {
+    if (countPreviousAsAbandoned) {
+      recordAbandonedLossIfNeeded();
+    }
     stopVictoryCascade();
     closeAllMenus();
 
@@ -628,6 +665,7 @@
     state.elapsedSeconds = 0;
     state.timerStarted = false;
     state.timerPaused = false;
+    state.hasMoved = false;
     state.outcome = null;
     state.preLossStreak = 0;
     state.deadlockDrawsRequired = null;
@@ -637,6 +675,7 @@
 
     statusMessageEl.textContent = '';
     updateUndoButton();
+    notifyNativeGameProgress();
     renderAll();
     saveSessionIfEnabled();
   }
@@ -1726,7 +1765,7 @@
   function handleMenuAction(action) {
     switch (action) {
       case 'deal':
-        dealNewGame(false);
+        dealNewGame(false, true);
         break;
       case 'undo':
         performUndo();
@@ -1739,7 +1778,12 @@
         break;
       case 'exit':
         saveOptions();
-        saveSessionIfEnabled();
+        if (options.saveGameOnExit) {
+          saveSessionIfEnabled();
+        } else {
+          recordAbandonedLossIfNeeded();
+          clearSavedSession();
+        }
         if (window.chrome && window.chrome.webview) {
           postWebViewMessage({ type: 'exit' });
         } else {
@@ -1838,13 +1882,14 @@
       saveOptions();
 
       if (needsRedeal) {
-        dealNewGame(resetCumulative);
+        dealNewGame(resetCumulative, true);
       } else {
         if (options.saveGameOnExit) {
           saveSessionIfEnabled();
         } else {
           clearSavedSession();
         }
+        notifyNativeGameProgress();
         updateStatusBar();
       }
     }
@@ -1968,7 +2013,7 @@
 
     if (e.key === 'F2') {
       e.preventDefault();
-      dealNewGame(false);
+      dealNewGame(false, true);
     } else if (e.key === 'F1') {
       e.preventDefault();
       openModal(helpDialog);
@@ -1984,7 +2029,12 @@
 
   window.addEventListener('pagehide', () => {
     saveOptions();
-    saveSessionIfEnabled();
+    if (options.saveGameOnExit) {
+      saveSessionIfEnabled();
+    } else {
+      recordAbandonedLossIfNeeded();
+      clearSavedSession();
+    }
   });
 
   /* ==================== Expose minimal test/inspection API ==================== */
