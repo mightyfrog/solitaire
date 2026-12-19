@@ -207,7 +207,7 @@
       bodyMarkup = svgCourtCard(rank, suit);
     }
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BASE_W} ${BASE_H}" shape-rendering="geometricPrecision">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${BASE_W * 4}" height="${BASE_H * 4}" viewBox="0 0 ${BASE_W} ${BASE_H}" shape-rendering="geometricPrecision">
       <rect x="0.6" y="0.6" width="${BASE_W - 1.2}" height="${BASE_H - 1.2}" rx="3.6" ry="3.6" fill="#ffffff" stroke="#000000" stroke-width="1.1"/>
       ${svgCornerIndex(rank, suit, false)}
       ${svgCornerIndex(rank, suit, true)}
@@ -752,7 +752,7 @@
       : `<line x1="19" y1="31.5" x2="52" y2="64.5" stroke="#e00000" stroke-width="8" stroke-linecap="butt"/>
          <line x1="52" y1="31.5" x2="19" y2="64.5" stroke="#e00000" stroke-width="8" stroke-linecap="butt"/>`;
 
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${BASE_W} ${BASE_H}" shape-rendering="geometricPrecision">
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${BASE_W * 4}" height="${BASE_H * 4}" viewBox="0 0 ${BASE_W} ${BASE_H}" shape-rendering="geometricPrecision">
       <rect x="1" y="1" width="${BASE_W - 2}" height="${BASE_H - 2}" rx="4" ry="4" fill="rgba(0,96,0,0.45)" stroke="#004800" stroke-width="1"/>
       ${inner}
     </svg>`;

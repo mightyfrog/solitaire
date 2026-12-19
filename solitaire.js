@@ -1588,8 +1588,9 @@
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, areaRect.width, areaRect.height);
 
-    const cardW = getCssPx('--card-w', 71);
-    const cardH = getCssPx('--card-h', 96);
+    const sampleRect = foundationEls[0].getBoundingClientRect();
+    const cardW = sampleRect.width > 0 ? sampleRect.width : getCssPx('--card-w', 71);
+    const cardH = sampleRect.height > 0 ? sampleRect.height : getCssPx('--card-h', 96);
 
     // Build queue of 52 cards (K down to A across the 4 foundation piles)
     const queue = [];
@@ -1652,7 +1653,9 @@
       }
 
       // Draw current card without clearing canvas -> classic cascading trails!
-      ctx.drawImage(current.img, current.x, current.y, cardW, cardH);
+      if (current.img && current.img.complete !== false) {
+        ctx.drawImage(current.img, current.x, current.y, cardW, cardH);
+      }
 
       current.x += current.vx;
       current.vy += gravity;

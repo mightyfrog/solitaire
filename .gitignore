@@ -6,3 +6,4 @@ WebView2Loader.dll
 *.nupkg
 *.tmp
 *.zip
+.idea/
