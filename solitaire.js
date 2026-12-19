@@ -17,7 +17,7 @@
     keepScore: false,       // Only active in Vegas scoring
     saveGameOnExit: true,   // Persist mid-game board state across window close
     showWinRate: true,      // Display win rate statistics
-    cardBackId: 'beach'     // Default Palm Beach card back
+    cardBackId: 'dolphin'   // Default Twin Medallion Dolphin card back
   };
 
   let options = loadOptions();
@@ -112,7 +112,7 @@
       keepScore: scoringMode === 'vegas' && Boolean(parsed.keepScore),
       saveGameOnExit: typeof parsed.saveGameOnExit === 'boolean' ? parsed.saveGameOnExit : true,
       showWinRate: typeof parsed.showWinRate === 'boolean' ? parsed.showWinRate : true,
-      cardBackId: Art.CARD_BACKS.some((b) => b.id === parsed.cardBackId) ? parsed.cardBackId : 'beach'
+      cardBackId: Art.CARD_BACKS.some((b) => b.id === parsed.cardBackId) ? parsed.cardBackId : 'dolphin'
     };
   }
 

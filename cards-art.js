@@ -19,9 +19,12 @@
   };
 
   const CARD_BACKS = [
+    { id: 'dolphin', name: 'Dolphin' },
     { id: 'beach', name: 'Beach' },
     { id: 'castle', name: 'Castle' },
     { id: 'shell', name: 'Shell' },
+    { id: 'coffee', name: 'Coffee' },
+    { id: 'shortcake', name: 'Shortcake' },
     { id: 'roses', name: 'Roses' },
     { id: 'robot', name: 'Robot' },
     { id: 'fish_cyan', name: 'Reef Fish' },
@@ -709,6 +712,405 @@
     ctx.restore();
   }
 
+  function drawDolphinSilhouettePath(ctx) {
+    ctx.beginPath();
+    ctx.moveTo(8.5, 45.5);
+    ctx.quadraticCurveTo(12, 43.8, 15.5, 42.4);
+    ctx.bezierCurveTo(16.5, 35.5, 22, 31.4, 29.5, 31.0);
+    ctx.lineTo(35.2, 31.3);
+    ctx.quadraticCurveTo(42.2, 19.2, 47.0, 22.5);
+    ctx.quadraticCurveTo(44.2, 27.6, 44.3, 33.8);
+    ctx.bezierCurveTo(50.2, 37.2, 54.8, 43.2, 57.5, 51.0);
+    ctx.lineTo(59.2, 57.8);
+    ctx.quadraticCurveTo(64.8, 56.5, 66.2, 62.6);
+    ctx.quadraticCurveTo(60.4, 62.2, 57.0, 60.2);
+    ctx.quadraticCurveTo(53.4, 65.4, 48.6, 65.0);
+    ctx.quadraticCurveTo(51.8, 59.5, 55.2, 58.2);
+    ctx.bezierCurveTo(50.0, 48.8, 42.2, 44.5, 34.5, 44.8);
+    ctx.quadraticCurveTo(36.2, 50.0, 38.2, 54.6);
+    ctx.quadraticCurveTo(32.0, 52.8, 29.4, 45.8);
+    ctx.quadraticCurveTo(21.2, 47.8, 14.8, 47.8);
+    ctx.quadraticCurveTo(10.0, 47.8, 8.5, 46.5);
+    ctx.closePath();
+  }
+
+  function drawBackDolphin(ctx) {
+    ctx.save();
+    clipBackInterior(ctx);
+
+    // Classic playing-card teal striped backdrop
+    ctx.fillStyle = '#0c527a';
+    ctx.fillRect(2, 2, BASE_W - 4, BASE_H - 4);
+
+    ctx.strokeStyle = 'rgba(130, 220, 248, 0.2)';
+    ctx.lineWidth = 2;
+    for (let i = -90; i < 140; i += 8) {
+      ctx.beginPath();
+      ctx.moveTo(i, 2);
+      ctx.lineTo(i + 50, 94);
+      ctx.stroke();
+    }
+
+    // Ornamental gold frame
+    ctx.strokeStyle = '#e8c878';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(5.5, 5.5, BASE_W - 11, BASE_H - 11);
+
+    // Deep navy central medallion
+    ctx.fillStyle = '#073454';
+    ctx.beginPath();
+    ctx.ellipse(35.5, 48, 25, 36, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#e8c878';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Symmetrical twin stylized dolphins (top & 180-deg mirrored bottom)
+    for (let half = 0; half < 2; half++) {
+      ctx.save();
+      if (half === 1) {
+        ctx.translate(BASE_W, BASE_H);
+        ctx.rotate(Math.PI);
+      }
+      ctx.translate(10, -2);
+      ctx.scale(0.76, 0.76);
+      ctx.fillStyle = '#7cd4f8';
+      drawDolphinSilhouettePath(ctx);
+      ctx.fill();
+
+      // Subtle dark eye dot
+      ctx.fillStyle = '#073454';
+      ctx.beginPath();
+      ctx.arc(20.2, 40.8, 1.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Center gold diamond accent
+    ctx.fillStyle = '#f8df90';
+    ctx.beginPath();
+    ctx.moveTo(35.5, 44);
+    ctx.lineTo(39, 48);
+    ctx.lineTo(35.5, 52);
+    ctx.lineTo(32, 48);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.restore();
+  }
+
+  function drawBackCoffee(ctx) {
+    ctx.save();
+    clipBackInterior(ctx);
+
+    // Warm cafe wall
+    const wall = ctx.createLinearGradient(0, 2, 0, 68);
+    wall.addColorStop(0, '#f4e3ce');
+    wall.addColorStop(1, '#dfc09c');
+    ctx.fillStyle = wall;
+    ctx.fillRect(2, 2, BASE_W - 4, 66);
+
+    // Warm wood table surface
+    const table = ctx.createLinearGradient(0, 66, 0, 94);
+    table.addColorStop(0, '#6e3f22');
+    table.addColorStop(1, '#442412');
+    ctx.fillStyle = table;
+    ctx.fillRect(2, 66, BASE_W - 4, 28);
+    ctx.strokeStyle = '#9c633a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(2, 66.5);
+    ctx.lineTo(BASE_W - 2, 66.5);
+    ctx.stroke();
+
+    // Subtle decorative frame
+    ctx.strokeStyle = 'rgba(110, 63, 34, 0.35)';
+    ctx.lineWidth = 1;
+    ctx.strokeRect(5.5, 5.5, BASE_W - 11, BASE_H - 11);
+
+    // Soft shadow under saucer
+    ctx.fillStyle = 'rgba(30, 12, 4, 0.42)';
+    ctx.beginPath();
+    ctx.ellipse(35.5, 76.5, 23, 5.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Saucer
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#6e4e3a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(35.5, 73.5, 22, 6.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#d8c8b8';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(35.5, 73.5, 13.5, 3.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cup handle (right side)
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(51, 56, 7.2, -Math.PI * 0.45, Math.PI * 0.48);
+    ctx.stroke();
+    ctx.strokeStyle = '#6e4e3a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.arc(51, 56, 9.2, -Math.PI * 0.45, Math.PI * 0.48);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(51, 56, 5.2, -Math.PI * 0.45, Math.PI * 0.48);
+    ctx.stroke();
+
+    // Porcelain cup body
+    const cupGrad = ctx.createLinearGradient(17, 45, 52, 72);
+    cupGrad.addColorStop(0, '#ffffff');
+    cupGrad.addColorStop(0.75, '#f6f1ea');
+    cupGrad.addColorStop(1, '#dfd2c4');
+    ctx.fillStyle = cupGrad;
+    ctx.strokeStyle = '#6e4e3a';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(17.5, 46);
+    ctx.bezierCurveTo(17.5, 68, 24, 73.5, 34.5, 73.5);
+    ctx.bezierCurveTo(45, 73.5, 51.5, 68, 51.5, 46);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cup rim & dark rich coffee surface
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.ellipse(34.5, 46, 17, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = '#4a2511';
+    ctx.beginPath();
+    ctx.ellipse(34.5, 46.2, 14.5, 3.7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Creamy latte art swirl/heart on coffee
+    ctx.fillStyle = '#f2d9b8';
+    ctx.beginPath();
+    ctx.arc(32.5, 45.8, 2.2, 0, Math.PI * 2);
+    ctx.arc(36.5, 45.8, 2.2, 0, Math.PI * 2);
+    ctx.moveTo(30.6, 46.4);
+    ctx.lineTo(34.5, 49.0);
+    ctx.lineTo(38.4, 46.4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Rising warm steam curls
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    const steams = [26, 35, 44];
+    for (let i = 0; i < steams.length; i++) {
+      const sx = steams[i];
+      const topY = i === 1 ? 14 : 19;
+      ctx.beginPath();
+      ctx.moveTo(sx, 39);
+      ctx.bezierCurveTo(sx - 4, 33, sx + 4, 27, sx - 1, topY);
+      ctx.stroke();
+    }
+
+    // Two little roasted coffee beans on the table
+    for (const [bx, by, rot] of [[15, 84, -0.35], [56, 85, 0.45]]) {
+      ctx.save();
+      ctx.translate(bx, by);
+      ctx.rotate(rot);
+      ctx.fillStyle = '#3b1c0a';
+      ctx.strokeStyle = '#1f0d04';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 4.5, 3, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = '#a06a44';
+      ctx.beginPath();
+      ctx.moveTo(-3.2, 0);
+      ctx.quadraticCurveTo(0, 1.2, 3.2, 0);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.restore();
+  }
+
+  function drawBackShortcake(ctx) {
+    ctx.save();
+    clipBackInterior(ctx);
+
+    // Pastel patisserie strawberry-milk wallpaper
+    ctx.fillStyle = '#ffe2ec';
+    ctx.fillRect(2, 2, BASE_W - 4, BASE_H - 4);
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.5)';
+    for (let x = 5; x < BASE_W - 4; x += 10) {
+      ctx.fillRect(x, 2, 4, BASE_H - 4);
+    }
+
+    // Dainty lace border
+    ctx.strokeStyle = '#f28cb0';
+    ctx.lineWidth = 1.2;
+    ctx.strokeRect(5.5, 5.5, BASE_W - 11, BASE_H - 11);
+
+    // Dessert plate shadow & plate
+    ctx.fillStyle = 'rgba(180, 90, 120, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(36, 78, 25, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#d48aa4';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.ellipse(35.5, 75, 24.5, 7.2, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = '#f3d080';
+    ctx.lineWidth = 0.8;
+    ctx.beginPath();
+    ctx.ellipse(35.5, 75, 19.5, 5.2, 0, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Cake slice side face (triangle wedge facing left-front)
+    // Bottom golden sponge layer
+    ctx.fillStyle = '#f6cc70';
+    ctx.beginPath();
+    ctx.moveTo(15, 64);
+    ctx.lineTo(48, 72);
+    ctx.lineTo(48, 63);
+    ctx.lineTo(15, 56);
+    ctx.closePath();
+    ctx.fill();
+
+    // Middle whipped cream filling layer
+    ctx.fillStyle = '#fffdf8';
+    ctx.beginPath();
+    ctx.moveTo(15, 56);
+    ctx.lineTo(48, 63);
+    ctx.lineTo(48, 55.5);
+    ctx.lineTo(15, 49.5);
+    ctx.closePath();
+    ctx.fill();
+
+    // Sliced strawberries inside the middle cream layer
+    for (const [sx, sy] of [[22, 54.5], [32, 56.8], [42, 59]]) {
+      ctx.fillStyle = '#e81834';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 4.2, 2.5, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ff98a8';
+      ctx.beginPath();
+      ctx.ellipse(sx, sy, 2, 1.1, 0.18, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Upper golden sponge layer
+    ctx.fillStyle = '#f6cc70';
+    ctx.beginPath();
+    ctx.moveTo(15, 49.5);
+    ctx.lineTo(48, 55.5);
+    ctx.lineTo(48, 46.5);
+    ctx.lineTo(15, 42);
+    ctx.closePath();
+    ctx.fill();
+
+    // Back/right fluffy white frosted side
+    ctx.fillStyle = '#fffaf2';
+    ctx.beginPath();
+    ctx.moveTo(48, 46.5);
+    ctx.lineTo(56, 39.5);
+    ctx.lineTo(56, 63.5);
+    ctx.lineTo(48, 72);
+    ctx.closePath();
+    ctx.fill();
+
+    // Top white whipped cream frosting wedge
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.moveTo(15, 42);
+    ctx.lineTo(48, 46.5);
+    ctx.lineTo(56, 39.5);
+    ctx.lineTo(25, 36);
+    ctx.closePath();
+    ctx.fill();
+
+    // Clean cake outline
+    ctx.strokeStyle = '#a86c58';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(15, 42);
+    ctx.lineTo(15, 64);
+    ctx.lineTo(48, 72);
+    ctx.lineTo(56, 63.5);
+    ctx.lineTo(56, 39.5);
+    ctx.lineTo(25, 36);
+    ctx.closePath();
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(15, 42);
+    ctx.lineTo(48, 46.5);
+    ctx.lineTo(56, 39.5);
+    ctx.moveTo(48, 46.5);
+    ctx.lineTo(48, 72);
+    ctx.stroke();
+
+    // Piped whipped cream rosette under top strawberry
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = '#d4b4a8';
+    ctx.lineWidth = 0.8;
+    for (const [rx, ry, rr] of [[34, 38, 4.5], [40, 39, 4.5], [45, 37.5, 4.2], [38, 35.5, 5]]) {
+      ctx.beginPath();
+      ctx.arc(rx, ry, rr, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    // Whole glossy red strawberry on top!
+    ctx.fillStyle = '#e8102c';
+    ctx.strokeStyle = '#880818';
+    ctx.lineWidth = 0.9;
+    ctx.beginPath();
+    ctx.moveTo(39, 17.5);
+    ctx.bezierCurveTo(32, 22, 31, 33, 39, 36.5);
+    ctx.bezierCurveTo(47, 33, 46, 22, 39, 17.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glossy highlight & strawberry seeds
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.beginPath();
+    ctx.ellipse(36.2, 24.5, 1.5, 3.2, -0.25, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffe082';
+    for (const [sx, sy] of [[36, 29], [40, 25], [42, 29.5], [38.5, 32], [41.5, 23]]) {
+      ctx.beginPath();
+      ctx.arc(sx, sy, 0.75, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Green leafy calyx on top of strawberry
+    ctx.fillStyle = '#249434';
+    ctx.strokeStyle = '#14581e';
+    ctx.lineWidth = 0.6;
+    ctx.beginPath();
+    ctx.moveTo(39, 18.5);
+    ctx.lineTo(33.5, 15.5);
+    ctx.lineTo(37, 19.5);
+    ctx.lineTo(39, 14);
+    ctx.lineTo(41, 19.5);
+    ctx.lineTo(44.5, 15.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
   function renderCardBack(backId) {
     if (backCache.has(backId)) return backCache.get(backId);
 
@@ -719,6 +1121,9 @@
       case 'beach': drawBackBeach(ctx); break;
       case 'castle': drawBackCastle(ctx); break;
       case 'shell': drawBackShell(ctx); break;
+      case 'dolphin': drawBackDolphin(ctx); break;
+      case 'coffee': drawBackCoffee(ctx); break;
+      case 'shortcake': drawBackShortcake(ctx); break;
       case 'roses': drawBackRoses(ctx); break;
       case 'robot': drawBackRobot(ctx); break;
       case 'fish_cyan': drawBackFish(ctx, false); break;
@@ -728,7 +1133,7 @@
       case 'weave_blue': drawBackWeave(ctx, '#002868', '#1868c8', '#88d0ff'); break;
       case 'vine_black': drawBackVine(ctx, '#141818', '#006868', '#70e0c0'); break;
       case 'vine_blue': drawBackVine(ctx, '#002888', '#1058c8', '#f8d050'); break;
-      default: drawBackBeach(ctx); break;
+      default: drawBackDolphin(ctx); break;
     }
 
     roundedRectPath(ctx, 0.5, 0.5, BASE_W - 1, BASE_H - 1, 3.5);

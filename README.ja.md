@@ -28,7 +28,7 @@ pwsh -NoProfile -ExecutionPolicy Bypass -File .\build-app.ps1
 - **Game メニュー**:
   - `Deal` (`F2`): 新しいゲームを配り直す
   - `Undo` (`Ctrl+Z`): 直前の操作を元に戻す
-  - `Deck...`: 12 種類のカード裏面デザインを選択（デフォルトは **Beach**）
+  - `Deck...`: 15 種類のカード裏面デザインを選択（Dolphin / Beach / Coffee / Shortcake など、デフォルトは **Dolphin**）
   - `Options...`:
     - **Draw**: `Draw one`（1枚めくる） / `Draw three`（3枚めくる・デフォルト）
     - **Scoring**: `Standard`（標準） / `Vegas`（ベガス） / `None`（なし）

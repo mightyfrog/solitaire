@@ -28,7 +28,7 @@ On the first build, the script automatically downloads the Microsoft Edge WebVie
 - **Game Menu**
   - **Deal** (`F2`): Start a new deal.
   - **Undo** (`Ctrl+Z`): Step back through previous moves.
-  - **Deck...**: Choose from 12 procedural card back designs (default: **Beach**).
+  - **Deck...**: Choose from 15 procedural card back designs (including Dolphin, Beach, Coffee, Shortcake, and more; default: **Dolphin**).
   - **Options...**:
     - **Draw**: `Draw one` or `Draw three` (default).
     - **Scoring**: `Standard`, `Vegas`, or `None`.

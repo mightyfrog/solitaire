@@ -614,28 +614,30 @@ dialog::backdrop {
 
 /* ==================== Deck Selector Dialog ==================== */
 .app-dialog-deck {
-  max-width: min(95vw, 536px);
+  max-width: min(95vw, 456px);
 }
 
 .deck-grid {
   display: grid;
-  grid-template-columns: repeat(6, 71px);
-  gap: 8px;
+  grid-template-columns: repeat(5, 68px);
+  gap: 6px;
   justify-content: center;
-  padding: 8px 4px;
+  padding: 6px 4px;
   background: var(--ui-panel);
   border: 1px solid var(--ui-border-subtle);
   border-radius: 8px;
+  max-height: 68vh;
+  overflow-y: auto;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 440px) {
   .deck-grid {
-    grid-template-columns: repeat(4, 71px);
+    grid-template-columns: repeat(3, 68px);
   }
 }
 
 .deck-choice {
-  padding: 4px;
+  padding: 3px;
   border: 2px solid transparent;
   border-radius: 7px;
   background: transparent;
@@ -643,7 +645,7 @@ dialog::backdrop {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
 }
 
 .deck-choice:hover {
@@ -662,8 +664,8 @@ dialog::backdrop {
 }
 
 .deck-choice img {
-  width: 61px;
-  height: 82px;
+  width: 54px;
+  height: 73px;
   border-radius: 4px;
   display: block;
 }
