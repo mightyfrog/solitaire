@@ -31,16 +31,105 @@ namespace SolitaireDesktop
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "ClassicSolitaire"
         );
+        private static readonly string RuntimeDir = Path.Combine(DataDir, "runtime");
+        private static readonly string WwwDir = Path.Combine(DataDir, "www");
+        private static string cachedExeStamp;
 
         internal static string GetDataDir()
         {
             return DataDir;
         }
 
+        private static string GetExeStamp()
+        {
+            if (cachedExeStamp != null) return cachedExeStamp;
+            try
+            {
+                var fi = new FileInfo(Assembly.GetExecutingAssembly().Location);
+                cachedExeStamp = fi.Length.ToString() + "_" + fi.LastWriteTimeUtc.Ticks.ToString();
+            }
+            catch
+            {
+                cachedExeStamp = "1";
+            }
+            return cachedExeStamp;
+        }
+
+        private static bool IsStampCurrent(string stampPath, string[] requiredFiles)
+        {
+            try
+            {
+                if (!File.Exists(stampPath)) return false;
+                if (!string.Equals(File.ReadAllText(stampPath, Encoding.UTF8).Trim(), GetExeStamp(), StringComparison.Ordinal))
+                {
+                    return false;
+                }
+                foreach (string f in requiredFiles)
+                {
+                    if (!File.Exists(f)) return false;
+                }
+                return true;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        private static void WriteStamp(string stampPath)
+        {
+            try
+            {
+                File.WriteAllText(stampPath, GetExeStamp(), new UTF8Encoding(false));
+            }
+            catch
+            {
+                // Ignore stamp write failures
+            }
+        }
+
         internal static void Register()
         {
+            EnsureRuntimeDllsExtracted();
             AppDomain.CurrentDomain.AssemblyResolve += ResolveEmbeddedAssembly;
-            EnsureNativeWebView2Loader();
+        }
+
+        private static void EnsureRuntimeDllsExtracted()
+        {
+            try
+            {
+                string appDir = AppDomain.CurrentDomain.BaseDirectory;
+                string appLoader = Path.Combine(appDir, "WebView2Loader.dll");
+                if (File.Exists(appLoader))
+                {
+                    NativeMethods.LoadLibrary(appLoader);
+                    return;
+                }
+
+                Directory.CreateDirectory(RuntimeDir);
+                string corePath = Path.Combine(RuntimeDir, "Microsoft.Web.WebView2.Core.dll");
+                string winFormsPath = Path.Combine(RuntimeDir, "Microsoft.Web.WebView2.WinForms.dll");
+                string loaderPath = Path.Combine(RuntimeDir, "WebView2Loader.dll");
+                string stampPath = Path.Combine(RuntimeDir, "runtime.stamp");
+
+                if (!IsStampCurrent(stampPath, new[] { corePath, winFormsPath, loaderPath }))
+                {
+                    ExtractResource("Microsoft.Web.WebView2.Core.dll", corePath);
+                    ExtractResource("Microsoft.Web.WebView2.WinForms.dll", winFormsPath);
+                    ExtractResource("WebView2Loader.dll", loaderPath);
+                    WriteStamp(stampPath);
+                }
+
+                if (File.Exists(loaderPath))
+                {
+                    NativeMethods.SetDllDirectory(RuntimeDir);
+                    NativeMethods.LoadLibrary(loaderPath);
+                }
+            }
+            catch
+            {
+                // Allow default probing if extraction fails
+            }
         }
 
         private static Assembly ResolveEmbeddedAssembly(object sender, ResolveEventArgs args)
@@ -48,49 +137,26 @@ namespace SolitaireDesktop
             try
             {
                 string shortName = new AssemblyName(args.Name).Name;
-                string resourceName = shortName + ".dll";
-                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
+                string fileName = shortName + ".dll";
+
+                // Prefer file-backed Assembly.LoadFrom to avoid per-launch AMSI byte[] scan stalls
+                string cachedPath = Path.Combine(RuntimeDir, fileName);
+                if (File.Exists(cachedPath))
+                {
+                    return Assembly.LoadFrom(cachedPath);
+                }
+
+                // Fallback to direct in-memory stream if file was unavailable
+                using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(fileName))
                 {
                     if (stream == null) return null;
-                    byte[] bytes = new byte[stream.Length];
-                    int offset = 0;
-                    while (offset < bytes.Length)
-                    {
-                        int read = stream.Read(bytes, offset, bytes.Length - offset);
-                        if (read <= 0) break;
-                        offset += read;
-                    }
+                    byte[] bytes = ReadAllBytes(stream);
                     return Assembly.Load(bytes);
                 }
             }
             catch
             {
                 return null;
-            }
-        }
-
-        private static void EnsureNativeWebView2Loader()
-        {
-            try
-            {
-                string appDirLoader = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "WebView2Loader.dll");
-                if (File.Exists(appDirLoader))
-                {
-                    NativeMethods.LoadLibrary(appDirLoader);
-                    return;
-                }
-
-                string runtimeDir = Path.Combine(DataDir, "runtime");
-                string targetPath = Path.Combine(runtimeDir, "WebView2Loader.dll");
-                if (ExtractResourceIfChanged("WebView2Loader.dll", targetPath) || File.Exists(targetPath))
-                {
-                    NativeMethods.SetDllDirectory(runtimeDir);
-                    NativeMethods.LoadLibrary(targetPath);
-                }
-            }
-            catch
-            {
-                // Let default DLL probing attempt fallback if anything fails
             }
         }
 
@@ -103,9 +169,8 @@ namespace SolitaireDesktop
                 return appDir;
             }
 
-            // Standalone single-EXE mode: extract embedded web assets to LocalAppData\ClassicSolitaire\www
-            string wwwDir = Path.Combine(DataDir, "www");
-            Directory.CreateDirectory(wwwDir);
+            // Standalone single-EXE mode: extract embedded web assets once per EXE build stamp
+            Directory.CreateDirectory(WwwDir);
             string[] webResources = new[]
             {
                 "index.html",
@@ -114,11 +179,22 @@ namespace SolitaireDesktop
                 "solitaire.js",
                 "solitaire.ico"
             };
-            foreach (string res in webResources)
+            string[] targetPaths = new string[webResources.Length];
+            for (int i = 0; i < webResources.Length; i++)
             {
-                ExtractResourceIfChanged(res, Path.Combine(wwwDir, res));
+                targetPaths[i] = Path.Combine(WwwDir, webResources[i]);
             }
-            return wwwDir;
+
+            string stampPath = Path.Combine(WwwDir, "www.stamp");
+            if (!IsStampCurrent(stampPath, targetPaths))
+            {
+                for (int i = 0; i < webResources.Length; i++)
+                {
+                    ExtractResource(webResources[i], targetPaths[i]);
+                }
+                WriteStamp(stampPath);
+            }
+            return WwwDir;
         }
 
         internal static Icon LoadEmbeddedIcon()
@@ -153,38 +229,26 @@ namespace SolitaireDesktop
             }
         }
 
-        private static bool ExtractResourceIfChanged(string resourceName, string targetPath)
+        private static byte[] ReadAllBytes(Stream stream)
+        {
+            byte[] buffer = new byte[stream.Length];
+            int offset = 0;
+            while (offset < buffer.Length)
+            {
+                int read = stream.Read(buffer, offset, buffer.Length - offset);
+                if (read <= 0) break;
+                offset += read;
+            }
+            return buffer;
+        }
+
+        private static void ExtractResource(string resourceName, string targetPath)
         {
             using (Stream stream = Assembly.GetExecutingAssembly().GetManifestResourceStream(resourceName))
             {
-                if (stream == null) return false;
-
-                byte[] desired = new byte[stream.Length];
-                int offset = 0;
-                while (offset < desired.Length)
-                {
-                    int read = stream.Read(desired, offset, desired.Length - offset);
-                    if (read <= 0) break;
-                    offset += read;
-                }
-
+                if (stream == null) return;
+                byte[] desired = ReadAllBytes(stream);
                 Directory.CreateDirectory(Path.GetDirectoryName(targetPath));
-
-                if (File.Exists(targetPath))
-                {
-                    try
-                    {
-                        byte[] existing = File.ReadAllBytes(targetPath);
-                        if (existing.Length == desired.Length && BytesEqual(existing, desired))
-                        {
-                            return true;
-                        }
-                    }
-                    catch
-                    {
-                        // Overwrite if read check fails
-                    }
-                }
 
                 string tmpPath = targetPath + ".tmp";
                 File.WriteAllBytes(tmpPath, desired);
@@ -197,7 +261,7 @@ namespace SolitaireDesktop
                     }
                     catch
                     {
-                        // File may already be loaded by another instance; keep existing file
+                        // File may be locked by another running instance; keep existing file
                         try { File.Delete(tmpPath); } catch { }
                     }
                 }
@@ -205,31 +269,25 @@ namespace SolitaireDesktop
                 {
                     File.Move(tmpPath, targetPath);
                 }
-                return true;
             }
-        }
-
-        private static bool BytesEqual(byte[] a, byte[] b)
-        {
-            for (int i = 0; i < a.Length; i++)
-            {
-                if (a[i] != b[i]) return false;
-            }
-            return true;
         }
     }
 
     internal sealed class SolitaireForm : Form
     {
         private readonly WebView2 webView;
+        private readonly Panel coverPanel;
         private readonly string dataDir;
         private readonly string settingsFilePath;
         private readonly string sessionFilePath;
         private readonly string statsFilePath;
         private readonly string windowFilePath;
         private readonly JavaScriptSerializer serializer = new JavaScriptSerializer { MaxJsonLength = 4 * 1024 * 1024 };
+        private readonly System.Threading.Tasks.Task<CoreWebView2Environment> envTask;
+        private readonly string earlyContentDir;
         private bool currentGameInProgress = false;
         private bool currentSaveGameOnExit = true;
+        private bool coverDismissed = false;
 
         public SolitaireForm()
         {
@@ -238,6 +296,20 @@ namespace SolitaireDesktop
             sessionFilePath = Path.Combine(dataDir, "session.json");
             statsFilePath = Path.Combine(dataDir, "stats.json");
             windowFilePath = Path.Combine(dataDir, "window.json");
+
+            // Start WebView2 environment creation early (in parallel with Form layout/show)
+            try
+            {
+                string userDataFolder = Path.Combine(dataDir, "WebView2");
+                Directory.CreateDirectory(userDataFolder);
+                earlyContentDir = EmbeddedBootstrap.ResolveWebContentDir();
+                var envOptions = new CoreWebView2EnvironmentOptions("--no-proxy-server");
+                envTask = CoreWebView2Environment.CreateAsync(null, userDataFolder, envOptions);
+            }
+            catch
+            {
+                // Will retry with full error handling inside InitializeWebViewAsync
+            }
 
             float dpiScale = 1f;
             using (Graphics g = CreateGraphics())
@@ -267,12 +339,40 @@ namespace SolitaireDesktop
             };
             Controls.Add(webView);
 
+            // Green felt splash cover prevents WebView2's uninitialized black surface during cold start
+            coverPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = Color.FromArgb(0, 128, 0)
+            };
+            Controls.Add(coverPanel);
+            coverPanel.BringToFront();
+
             Load += async (sender, args) => await InitializeWebViewAsync();
             FormClosing += (sender, args) =>
             {
                 RecordAbandonedLossOnCloseIfNeeded();
                 SaveWindowState();
             };
+        }
+
+        private void DismissCover()
+        {
+            if (coverDismissed) return;
+            coverDismissed = true;
+            try
+            {
+                if (coverPanel != null && !coverPanel.IsDisposed)
+                {
+                    coverPanel.Visible = false;
+                    Controls.Remove(coverPanel);
+                    coverPanel.Dispose();
+                }
+            }
+            catch
+            {
+                // Ignore UI cleanup errors
+            }
         }
 
         private void RestoreWindowState()
@@ -437,19 +537,21 @@ namespace SolitaireDesktop
         {
             try
             {
-                string userDataFolder = Path.Combine(dataDir, "WebView2");
-                Directory.CreateDirectory(userDataFolder);
+                string contentDir = earlyContentDir ?? EmbeddedBootstrap.ResolveWebContentDir();
+                CoreWebView2Environment env;
+                if (envTask != null)
+                {
+                    env = await envTask;
+                }
+                else
+                {
+                    string userDataFolder = Path.Combine(dataDir, "WebView2");
+                    Directory.CreateDirectory(userDataFolder);
+                    var envOptions = new CoreWebView2EnvironmentOptions("--no-proxy-server");
+                    env = await CoreWebView2Environment.CreateAsync(null, userDataFolder, envOptions);
+                }
 
-                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync(null, userDataFolder);
-                await webView.EnsureCoreWebView2Async(env);
-
-                CoreWebView2 core = webView.CoreWebView2;
-                core.Settings.AreDefaultContextMenusEnabled = false;
-                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
-                core.Settings.IsStatusBarEnabled = false;
-                core.Settings.IsZoomControlEnabled = false;
-
-                // Inject persisted settings, stats, and mid-game session before any page scripts run
+                // Read persisted state while WebView2 core initializes
                 var initScript = new StringBuilder();
                 string savedSettings = LoadValidatedJsonFile(settingsFilePath);
                 if (!string.IsNullOrEmpty(savedSettings))
@@ -472,10 +574,21 @@ namespace SolitaireDesktop
                               .Append(Convert.ToBase64String(Encoding.UTF8.GetBytes(savedSession)))
                               .Append("';\n");
                 }
+
+                await webView.EnsureCoreWebView2Async(env);
+
+                CoreWebView2 core = webView.CoreWebView2;
+                core.Settings.AreDefaultContextMenusEnabled = false;
+                core.Settings.AreBrowserAcceleratorKeysEnabled = false;
+                core.Settings.IsStatusBarEnabled = false;
+                core.Settings.IsZoomControlEnabled = false;
+
                 if (initScript.Length > 0)
                 {
                     await core.AddScriptToExecuteOnDocumentCreatedAsync(initScript.ToString());
                 }
+
+                core.NavigationCompleted += (s, e) => BeginInvoke((Action)DismissCover);
 
                 core.WebMessageReceived += (s, e) =>
                 {
@@ -494,7 +607,11 @@ namespace SolitaireDesktop
                         if (msg == null || !msg.ContainsKey("type")) return;
                         string type = Convert.ToString(msg["type"]);
 
-                        if (string.Equals(type, "saveOptions", StringComparison.OrdinalIgnoreCase) && msg.ContainsKey("options"))
+                        if (string.Equals(type, "ready", StringComparison.OrdinalIgnoreCase))
+                        {
+                            BeginInvoke((Action)DismissCover);
+                        }
+                        else if (string.Equals(type, "saveOptions", StringComparison.OrdinalIgnoreCase) && msg.ContainsKey("options"))
                         {
                             SaveJsonObject(settingsFilePath, msg["options"]);
                         }
@@ -524,17 +641,18 @@ namespace SolitaireDesktop
 
                 core.WindowCloseRequested += (s, e) => BeginInvoke((Action)Close);
 
-                string contentDir = EmbeddedBootstrap.ResolveWebContentDir();
+                // Use .example (RFC 2606) rather than .local to avoid ~2s Windows mDNS lookup stalls
                 core.SetVirtualHostNameToFolderMapping(
-                    "solitaire.local",
+                    "solitaire.example",
                     contentDir,
                     CoreWebView2HostResourceAccessKind.Allow
                 );
 
-                core.Navigate("https://solitaire.local/index.html");
+                core.Navigate("https://solitaire.example/index.html");
             }
             catch (Exception ex)
             {
+                DismissCover();
                 MessageBox.Show(
                     "Failed to initialize Microsoft Edge WebView2 Runtime.\n\n" + ex.Message,
                     "Solitaire",

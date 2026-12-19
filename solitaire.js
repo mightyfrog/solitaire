@@ -2069,4 +2069,7 @@
   if (!tryRestoreSavedSession()) {
     dealNewGame(true);
   }
+  requestAnimationFrame(() => {
+    postWebViewMessage({ type: 'ready' });
+  });
 })();
